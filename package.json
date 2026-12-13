@@ -51,7 +51,7 @@
   "license": "(Apache-2.0 AND CC-BY-4.0)",
   "devDependencies": {
     "@huggingface/tokenizers": "0.2.0",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.6",
     "@types/three": "0.187.0",
