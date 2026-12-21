@@ -1,0 +1,54 @@
+name: R720 artifact storage smoke
+on:
+  push:
+    branches: [codex/r720-ci-artifacts]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  write-linux:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/r720-ci-artifacts'
+    runs-on: [self-hosted, Linux, X64, r720-ci, r720-artifact-ci]
+    environment: r720-artifacts
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Write a synthetic artifact
+        shell: bash
+        run: printf 'r720-artifact-smoke %s %s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/r720-smoke.txt"
+      - uses: ./.github/actions/r720-artifact
+        with:
+          operation: upload
+          name: linux-smoke
+          path: ${{ runner.temp }}/r720-smoke.txt
+          if-no-files-found: error
+          retention-days: 7
+          host: ${{ vars.R720_ARTIFACT_HOST }}
+          host-key: ${{ vars.R720_ARTIFACT_HOST_KEY }}
+          key: ${{ secrets.R720_ARTIFACT_KEY }}
+
+  read-linux:
+    needs: write-linux
+    runs-on: [self-hosted, Linux, X64, r720-ci, r720-artifact-ci]
+    environment: r720-artifacts
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/r720-artifact
+        with:
+          operation: download
+          name: linux-smoke
+          path: ${{ runner.temp }}/r720-retrieved
+          host: ${{ vars.R720_ARTIFACT_HOST }}
+          host-key: ${{ vars.R720_ARTIFACT_HOST_KEY }}
+          key: ${{ secrets.R720_ARTIFACT_KEY }}
+      - name: Verify retrieved data
+        shell: bash
+        run: |
+          test "$(tr -d '\r' < "$RUNNER_TEMP/r720-retrieved/r720-smoke.txt")" = "r720-artifact-smoke $GITHUB_REPOSITORY $GITHUB_RUN_ID"
+          printf 'ARTIFACT VERIFIED on %s: %s\n' "$RUNNER_NAME" "$GITHUB_REPOSITORY"
