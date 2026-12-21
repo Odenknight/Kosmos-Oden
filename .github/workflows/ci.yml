@@ -4,14 +4,20 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      local_artifacts:
+        description: Run the selected check on a trusted local runner and store its evidence on R720
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   validate:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.local_artifacts) }}
     runs-on: ubuntu-latest
-    steps:
+    steps: &validate_steps
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v7
@@ -54,6 +60,7 @@ jobs:
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
+        if: ${{ runner.environment == 'github-hosted' }}
         with:
           name: kosmos-oden-${{ github.sha }}
           path: |
@@ -61,8 +68,32 @@ jobs:
             manifest.json
             styles.css
             kosmos-oden-stand-alone.html
+      - name: Save artifacts to R720 Pool-Large
+        if: ${{ runner.environment == 'self-hosted' }}
+        uses: ./.github/actions/r720-artifact
+        with:
+          operation: upload
+          host: ${{ vars.R720_ARTIFACT_HOST }}
+          host-key: ${{ vars.R720_ARTIFACT_HOST_KEY }}
+          key: ${{ secrets.R720_ARTIFACT_KEY }}
+          name: kosmos-oden-${{ github.sha }}
+          path: |
+            main.js
+            manifest.json
+            styles.css
+            kosmos-oden-stand-alone.html
+          retention-days: 30
+
+  validate-r720:
+    name: Validate and build (R720 artifacts)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.local_artifacts }}
+    runs-on: [self-hosted, Linux, X64, r720-ci]
+    timeout-minutes: 30
+    environment: r720-artifacts
+    steps: *validate_steps
 
   reproducibility:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.local_artifacts) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -88,7 +119,7 @@ jobs:
         run: diff -u first.sha256 second.sha256
 
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: ${{ (github.event_name == 'pull_request') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.local_artifacts) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

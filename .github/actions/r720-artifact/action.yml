@@ -1,0 +1,38 @@
+name: R720 Pool-Large artifacts
+description: Save or retrieve isolated CI artifacts over the R720 SFTP service
+inputs:
+  operation:
+    description: upload, download, or download-archive
+    required: true
+  host:
+    description: R720 service address
+    required: true
+  host-key:
+    description: Verified R720 SSH public host key
+    required: true
+  key:
+    description: Repository-scoped base64-encoded SFTP private key
+    required: true
+  name:
+    description: Artifact name for upload or download
+  path:
+    description: Upload files or globs, or one download destination directory
+    required: true
+  archive-id:
+    description: Original GitHub artifact ID for download-archive
+  run-id:
+    description: Source run ID for download
+  run-attempt:
+    description: Source run attempt for download
+  if-no-files-found:
+    description: error, warn, or ignore on upload
+    default: warn
+  retention-days:
+    description: Retention for the local artifact
+    default: '90'
+outputs:
+  artifact-path:
+    description: SFTP path inside this repository's storage namespace
+runs:
+  using: node24
+  main: index.cjs
