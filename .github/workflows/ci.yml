@@ -87,7 +87,7 @@ jobs:
   validate-r720:
     name: Validate and build (R720 artifacts)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.local_artifacts }}
-    runs-on: [self-hosted, Linux, X64, r720-ci]
+    runs-on: [self-hosted, Linux, X64, r720-ci, r720-artifact-ci]
     timeout-minutes: 30
     environment: r720-artifacts
     steps: *validate_steps

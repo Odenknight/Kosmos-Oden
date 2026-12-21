@@ -9,7 +9,7 @@ permissions:
 jobs:
   write-linux:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/r720-ci-artifacts'
-    runs-on: [self-hosted, Linux, X64, r720-ci]
+    runs-on: [self-hosted, Linux, X64, r720-ci, r720-artifact-ci]
     environment: r720-artifacts
     timeout-minutes: 4
     steps:
@@ -32,7 +32,7 @@ jobs:
 
   read-linux:
     needs: write-linux
-    runs-on: [self-hosted, Linux, X64, r720-ci]
+    runs-on: [self-hosted, Linux, X64, r720-ci, r720-artifact-ci]
     environment: r720-artifacts
     timeout-minutes: 4
     steps:
